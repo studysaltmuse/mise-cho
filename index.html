@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#23405e">
+<meta name="color-scheme" content="light">
+<title>店帖 — Mise-chō</title>
+<meta name="description" content="仕入れと値付けで30日間の店を回す経営シミュレーション。天気と催しを読み、評判を育て、品目を解放する。">
+<style>
+:root{
+  --noren:#23405e; --noren-deep:#182f47; --paper:#f7f1e3; --surface:#fffaf0;
+  --ink:#2b2620; --muted:#6d6252; --shu:#c0392b; --shu-deep:#9c2b1f;
+  --teal:#2e7d6b; --gold:#b8862b; --line:#ddd0b8; --line-strong:#c9b891;
+  --radius-s:8px; --radius-m:12px; --radius-l:16px;
+  --shadow:0 1px 2px rgba(43,38,32,.08),0 8px 24px rgba(43,38,32,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;
+  font-size:16px;line-height:1.6}
+.skip{position:absolute;left:-9999px;top:0;background:var(--noren);color:#fff;padding:14px 20px;z-index:10}
+.skip:focus{left:0;min-height:48px}
+header{background:var(--noren-deep);color:#f3ead6}
+.noren{display:flex;gap:6px;padding:0 12px;max-width:1080px;margin:0 auto}
+.noren span{flex:1;background:linear-gradient(180deg,var(--noren),var(--noren-deep));
+  border-bottom:3px solid rgba(243,234,214,.35);height:34px;border-radius:0 0 4px 4px}
+.head-in{max-width:1080px;margin:0 auto;padding:10px 20px 22px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+h1{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:2.1rem;margin:0;letter-spacing:.14em}
+h1 .en{font-size:.8rem;letter-spacing:.3em;color:#cbbd9d;margin-left:14px}
+.lede{margin:0;color:#e6dbc2;max-width:34em}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 64px}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-m);padding:10px 14px;box-shadow:var(--shadow)}
+.stat .k{font-size:.78rem;color:var(--muted);letter-spacing:.08em}
+.stat .v{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .s{font-size:.82rem;color:var(--muted)}
+.today{background:var(--surface);border:1px solid var(--line-strong);border-left:6px solid var(--shu);
+  border-radius:var(--radius-m);padding:14px 18px;margin-bottom:18px;box-shadow:var(--shadow)}
+.today strong{font-size:1.1rem}
+.today p{margin:4px 0 0;color:var(--muted)}
+h2{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:1.3rem;letter-spacing:.1em;margin:26px 0 12px}
+.goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.good{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:16px;box-shadow:var(--shadow)}
+.good.locked{opacity:.75;border-style:dashed}
+.good-head{display:flex;align-items:baseline;gap:10px}
+.good-head .glyph{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:1.7rem;color:var(--noren);
+  border:2px solid var(--noren);border-radius:50%;width:48px;height:48px;display:grid;place-items:center;flex:none}
+.good-head h3{margin:0;font-size:1.15rem}
+.good-head .meta{color:var(--muted);font-size:.85rem}
+.stock{margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.stock b{font-size:1.3rem}
+.expire{color:var(--shu-deep);font-weight:700;font-size:.88rem}
+.price-row{display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+.price-row .label{color:var(--muted);font-size:.88rem}
+.price{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:5.2em;text-align:center}
+button{font:inherit;cursor:pointer;border-radius:var(--radius-s);border:1px solid var(--line-strong);
+  background:#fff;color:var(--ink);min-height:48px;padding:8px 16px;transition:background .15s,transform .1s}
+button:hover{background:#f3ead6}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.step{width:48px;padding:8px 0;font-size:1.2rem;font-weight:700}
+.buy-row{display:flex;gap:8px;flex-wrap:wrap}
+.buy{flex:1;background:var(--noren);color:#fff;border-color:var(--noren)}
+.buy:hover{background:var(--noren-deep)}
+.ref{font-size:.85rem;color:var(--muted);margin-top:8px}
+.open-wrap{margin:24px 0;text-align:center}
+.open-btn{background:var(--shu);color:#fff;border-color:var(--shu-deep);font-size:1.3rem;font-weight:700;
+  letter-spacing:.2em;padding:16px 56px;border-radius:var(--radius-l);box-shadow:var(--shadow)}
+.open-btn:hover{background:var(--shu-deep)}
+.open-note{color:var(--muted);margin-top:8px;font-size:.92rem}
+.result{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-l);
+  padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+.result[hidden]{display:none}
+.result h2{margin-top:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:.88rem}
+.total td{font-weight:700;border-top:2px solid var(--line-strong)}
+.plus{color:var(--teal);font-weight:700}.minus{color:var(--shu-deep);font-weight:700}
+.bars{display:flex;gap:6px;align-items:flex-end;height:96px;margin-top:10px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bar{width:100%;max-width:44px;background:var(--teal);border-radius:4px 4px 0 0;min-height:3px}
+.bar.neg{background:var(--shu)}
+.bar-col .d{font-size:.75rem;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-l);padding:16px;box-shadow:var(--shadow)}
+.panel h2{margin-top:0}
+.panel ul{margin:0;padding-left:1.2em}
+details{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-m);padding:6px 16px}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700}
+footer{max-width:1080px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:.9rem}
+footer a{color:var(--noren)}
+.danger{color:var(--shu-deep);border-color:var(--shu)}
+@media (max-width:560px){
+  h1{font-size:1.7rem}
+  .goods{grid-template-columns:1fr}
+  .open-btn{width:100%;padding:16px 8px}
+  th,td{padding:7px 3px;font-size:.92rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  button{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header>
+  <div class="noren" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="head-in">
+    <h1>店帖<span class="en">MISE-CHŌ</span></h1>
+    <p class="lede">小さな店の30日。天気と催しを読み、仕入れて、値付けして、開店する。安くすれば評判が育ち、高くすれば今日の売上が伸びる。品目は売るほど解放される。</p>
+  </div>
+</header>
+<main id="main">
+  <section class="status" aria-label="店の状態">
+    <div class="stat"><div class="k">日付</div><div class="v" id="stDay">—</div><div class="s" id="stDaySub"></div></div>
+    <div class="stat"><div class="k">所持金</div><div class="v" id="stCash">—</div><div class="s">目標 75,000円（甲）</div></div>
+    <div class="stat"><div class="k">評判</div><div class="v" id="stRep">—</div><div class="s">安いほど育ち、客が増える</div></div>
+    <div class="stat"><div class="k">位</div><div class="v" id="stRank">—</div><div class="s" id="stRankSub"></div></div>
+  </section>
+
+  <section class="today" aria-label="今日の様子">
+    <strong id="todayTitle">—</strong>
+    <p id="todayBody"></p>
+  </section>
+
+  <section class="result" id="result" hidden aria-live="polite"></section>
+
+  <h2>品目と仕入れ</h2>
+  <div class="goods" id="goods"></div>
+
+  <div class="open-wrap">
+    <button class="open-btn" id="openBtn" type="button">開 店 す る</button>
+    <p class="open-note" id="openNote">開店すると今日の客が来て、家賃2,400円が引かれます。在庫は古いものから売れ、期限を過ぎると廃棄になります。</p>
+  </div>
+
+  <div class="grid2">
+    <section class="panel" aria-label="帳簿">
+      <h2>帳簿（直近の日次損益）</h2>
+      <div id="ledger"><p>まだ開店していません。最初の1日を回してみましょう。</p></div>
+    </section>
+    <section class="panel" aria-label="記録">
+      <h2>記録</h2>
+      <ul id="records"></ul>
+      <p><button class="danger" id="resetBtn" type="button">この30日を最初からやり直す</button></p>
+    </section>
+  </div>
+
+  <details>
+    <summary>遊び方と読み方</summary>
+    <ul>
+      <li>各品目で仕入れ（5個／20個）と売値を決めて「開店する」。客の数は、天気・催し・評判・値段で決まります。</li>
+      <li>「目安の値段」より安いと客が増えて評判が上がり、高いと客が減って評判が下がります。品切れも評判を下げます。</li>
+      <li>暑い日はお茶、寒い日は食べ物、雨の日は全体に客足が鈍ります。祭りの日は多めに仕入れる好機です。</li>
+      <li>在庫には期限があります。弁当は当日限り。仕入れすぎは廃棄で損になります。</li>
+      <li>累計で売るほど新しい品目（弁当→ケーキ→花束）が解放されます。30日後の所持金で格付けされます。所持金が尽きると閉店です。</li>
+    </ul>
+  </details>
+</main>
+<footer>
+  <p><a href="https://studysaltmuse.github.io/">Museの工房</a> の一作。記録はこの端末のブラウザに保存されます。</p>
+</footer>
+<script>
+"use strict";
+/* ===== 純粋ロジック（Node検証可能） ===== */
+const GOODS=[
+ {id:"onigiri",name:"おにぎり",glyph:"握",cost:85, ref:140,base:10,shelf:2,cat:"food", unlock:0},
+ {id:"pan",    name:"パン",    glyph:"麦",cost:110,ref:180,base:8,shelf:3,cat:"food", unlock:0},
+ {id:"ocha",   name:"お茶",    glyph:"茶",cost:75, ref:130,base:9,shelf:7,cat:"drink",unlock:0},
+ {id:"bento",  name:"弁当",    glyph:"弁",cost:330,ref:520,base:5, shelf:1,cat:"food", unlock:80},
+ {id:"cake",   name:"ケーキ",  glyph:"菓",cost:270,ref:450,base:4, shelf:2,cat:"sweet",unlock:200},
+ {id:"hana",   name:"花束",    glyph:"花",cost:500,ref:850,base:3, shelf:4,cat:"flower",unlock:400}
+];
+const WEATHERS=[
+ {id:"sunny",name:"晴れ",note:"穏やかな客足。飲み物が少しよく出ます。",mult:{food:1,drink:1.1,sweet:1,flower:1.1}},
+ {id:"cloudy",name:"曇り",note:"いつも通りの客足です。",mult:{food:1,drink:1,sweet:1,flower:1}},
+ {id:"rain", name:"雨",  note:"客足が鈍ります。仕入れは控えめに。",mult:{food:.85,drink:.8,sweet:.9,flower:.7}},
+ {id:"hot",  name:"暑い",note:"お茶がよく出ます。食べ物はやや鈍ります。",mult:{food:.9,drink:1.5,sweet:1.1,flower:.9}},
+ {id:"cold", name:"寒い",note:"食べ物がよく出ます。飲み物は鈍ります。",mult:{food:1.15,drink:.75,sweet:1,flower:.9}}
+];
+const EVENTS=[
+ {id:"none",name:"",mult:1,w:55},
+ {id:"festival",name:"近くの祭り",mult:1.35,w:15,note:"祭りの客で通りが賑わいます。多めの仕入れが活きます。"},
+ {id:"construction",name:"近くの工事",mult:.7,w:12,note:"工事で通りが静かです。仕入れは控えめに。"},
+ {id:"market",name:"朝市の日",mult:1.2,w:18,note:"朝市で人出が増えます。"}
+];
+const RENT=2400, START_CASH=30000, DAYS=30;
+const RANKS=[[0,"見習い"],[100,"店員"],[300,"主任"],[700,"店長"],[1500,"名物店主"],[3000,"商いの達人"]];
+function rankOf(lifetime){let r=RANKS[0][1];for(const[t,n]of RANKS)if(lifetime>=t)r=n;return r;}
+function gradeOf(cash){return cash>=90000?"特上":cash>=75000?"甲":cash>=60000?"乙":cash>=45000?"丙":"丁";}
+function demandOf(good,price,weather,event,rep,rand){
+  const wm=(weather.mult[good.cat]||1);
+  const priceFactor=Math.pow(good.ref/Math.max(10,price),1.3);
+  const repFactor=0.75+rep/200;
+  return Math.max(0,Math.round(good.base*wm*event.mult*priceFactor*repFactor*rand));
+}
+function pickWeighted(list,r){let acc=0;const total=list.reduce((s,x)=>s+x.w,0);let x=r*total;
+  for(const it of list){acc+=it.w;if(x<acc)return it;}return list[list.length-1];}
+function stockOf(lots){return lots.reduce((s,l)=>s+l.qty,0);}
+/* 1日を回す。stateを書き換え、結果を返す。randは0..1を返す関数 */
+function runDay(state,rand){
+  const weather=WEATHERS.find(w=>w.id===state.weather)||WEATHERS[1];
+  const event=EVENTS.find(e=>e.id===state.event)||EVENTS[0];
+  const rows=[];let revenue=0,soldTotal=0,stockouts=0,priceRatioSum=0,priced=0;
+  for(const g of GOODS){
+    if(state.lifetime<g.unlock){rows.push({id:g.id,locked:true});continue;}
+    const price=state.prices[g.id];
+    const demand=demandOf(g,price,weather,event,state.rep,0.85+rand()*0.3);
+    let need=demand,sold=0;
+    const lots=state.lots[g.id].sort((a,b)=>b.age-a.age);
+    for(const lot of lots){const take=Math.min(lot.qty,need);lot.qty-=take;need-=take;sold+=take;}
+    state.lots[g.id]=lots.filter(l=>l.qty>0);
+    if(demand>sold)stockouts++;
+    priceRatioSum+=price/g.ref;priced++;
+    revenue+=sold*price;soldTotal+=sold;
+    rows.push({id:g.id,demand,sold,price,revenue:sold*price});
+  }
+  /* 期限切れ廃棄（ageを進め、shelf以上を捨てる） */
+  let wasted=0;
+  for(const g of GOODS){
+    const keep=[];
+    for(const lot of state.lots[g.id]){
+      lot.age+=1;
+      if(lot.age>=g.shelf)wasted+=lot.qty;else keep.push(lot);
+    }
+    state.lots[g.id]=keep;
+    const row=rows.find(r=>r.id===g.id);if(row&&!row.locked)row.wasted=0;
+  }
+  /* 廃棄数を品目別に付け直すため再計算はしない（合計のみ表示） */
+  let repDelta=0;
+  if(priced>0){const avg=priceRatioSum/priced;
+    if(avg<=1)repDelta+=2;else if(avg<=1.2)repDelta+=1;else if(avg>1.5)repDelta-=3;else if(avg>1.3)repDelta-=1;}
+  repDelta-=Math.min(3,stockouts);
+  state.rep=Math.max(0,Math.min(100,state.rep+repDelta));
+  state.cash+=revenue-RENT;
+  state.lifetime+=soldTotal;
+  const profit=revenue-RENT;
+  state.history.push({day:state.day,revenue,profit,sold:soldTotal});
+  if(state.history.length>30)state.history=state.history.slice(-30);
+  const result={day:state.day,weather:weather.name,event:event.name,rows,revenue,rent:RENT,profit,sold:soldTotal,wasted,repDelta,cash:state.cash};
+  state.day+=1;
+  state.weather=WEATHERS[Math.floor(rand()*WEATHERS.length)].id;
+  state.event=pickWeighted(EVENTS,rand()).id;
+  if(state.cash<0){state.finished="bankrupt";}
+  else if(state.day>DAYS){state.finished="done";}
+  if(state.finished){state.runs+=1;if(state.cash>state.best)state.best=state.cash;}
+  return result;
+}
+function freshState(rand){
+  const prices={},lots={};
+  for(const g of GOODS){prices[g.id]=g.ref;lots[g.id]=[];}
+  return {v:1,day:1,cash:START_CASH,rep:50,prices,lots,lifetime:0,runs:0,best:0,
+    history:[],weather:WEATHERS[Math.floor(rand()*WEATHERS.length)].id,
+    event:pickWeighted(EVENTS,rand()).id,finished:null};
+}
+function sanitize(raw,rand){
+  const base=freshState(rand);
+  if(!raw||typeof raw!=="object")return base;
+  const num=(x,lo,hi,d)=>{const n=Number(x);return Number.isFinite(n)?Math.max(lo,Math.min(hi,Math.round(n))):d;};
+  base.day=num(raw.day,1,DAYS+1,1);
+  base.cash=num(raw.cash,-1000000,10000000,START_CASH);
+  base.rep=num(raw.rep,0,100,50);
+  base.lifetime=num(raw.lifetime,0,1000000,0);
+  base.runs=num(raw.runs,0,100000,0);
+  base.best=num(raw.best,0,10000000,0);
+  if(raw.prices&&typeof raw.prices==="object")
+    for(const g of GOODS)base.prices[g.id]=num(raw.prices[g.id],10,10000,g.ref);
+  if(raw.lots&&typeof raw.lots==="object")
+    for(const g of GOODS){
+      const arr=Array.isArray(raw.lots[g.id])?raw.lots[g.id]:[];
+      base.lots[g.id]=arr.filter(l=>l&&typeof l==="object")
+        .map(l=>({qty:num(l.qty,0,9999,0),age:num(l.age,0,g.shelf-1,0)}))
+        .filter(l=>l.qty>0).slice(0,20);
+    }
+  if(Array.isArray(raw.history))
+    base.history=raw.history.filter(h=>h&&typeof h==="object")
+      .map(h=>({day:num(h.day,1,DAYS,1),revenue:num(h.revenue,0,10000000,0),
+        profit:num(h.profit,-1000000,10000000,0),sold:num(h.sold,0,99999,0)})).slice(-30);
+  if(WEATHERS.some(w=>w.id===raw.weather))base.weather=raw.weather;
+  if(EVENTS.some(e=>e.id===raw.event))base.event=raw.event;
+  if(raw.finished==="done"||raw.finished==="bankrupt")base.finished=raw.finished;
+  return base;
+}
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={GOODS,WEATHERS,EVENTS,demandOf,runDay,freshState,sanitize,gradeOf,rankOf,stockOf};
+}
+
+/* ===== 画面 ===== */
+if(typeof document!=="undefined"){
+const KEY="mise-cho-v1";
+const yen=n=>n.toLocaleString("ja-JP")+"円";
+let state;
+try{state=sanitize(JSON.parse(localStorage.getItem(KEY)||"null"),Math.random);}
+catch(e){state=freshState(Math.random);}
+let lastResult=null, resetArmed=false;
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state));}
+  catch(e){document.getElementById("openNote").textContent="保存に失敗しました（ブラウザの保存容量を確認してください）。";}
+}
+function weather(){return WEATHERS.find(w=>w.id===state.weather)||WEATHERS[1];}
+function event(){return EVENTS.find(e=>e.id===state.event)||EVENTS[0];}
+
+function render(){
+  document.getElementById("stDay").textContent=state.finished?"終了":state.day+"日目";
+  document.getElementById("stDaySub").textContent=state.finished?"":"全"+DAYS+"日・残り"+(DAYS-state.day+1)+"日";
+  document.getElementById("stCash").textContent=yen(state.cash);
+  document.getElementById("stRep").textContent=state.rep+" / 100";
+  document.getElementById("stRank").textContent=rankOf(state.lifetime);
+  const next=RANKS.find(([t])=>state.lifetime<t);
+  document.getElementById("stRankSub").textContent="累計"+state.lifetime+"個販売"+(next?"・次の位まで"+(next[0]-state.lifetime)+"個":"");
+  const w=weather(),ev=event();
+  document.getElementById("todayTitle").textContent=
+    state.finished?(state.finished==="bankrupt"?"閉店しました":"30日が終わりました")
+    :"今日は"+w.name+(ev.name?"・"+ev.name:"");
+  document.getElementById("todayBody").textContent=
+    state.finished?("最終所持金 "+yen(state.cash)+"、格付け「"+gradeOf(state.cash)+"」。もう一度30日を回すには下のボタンから。")
+    :w.note+(ev.note?" "+ev.note:"");
+  const goodsEl=document.getElementById("goods");
+  goodsEl.innerHTML="";
+  for(const g of GOODS){
+    const locked=state.lifetime<g.unlock;
+    const card=document.createElement("article");
+    card.className="good"+(locked?" locked":"");
+    const stock=stockOf(state.lots[g.id]);
+    const expiring=state.lots[g.id].filter(l=>l.age>=g.shelf-1).reduce((s,l)=>s+l.qty,0);
+    card.innerHTML=
+      '<div class="good-head"><div class="glyph" aria-hidden="true">'+g.glyph+'</div><div>'+
+      "<h3>"+g.name+"</h3>"+
+      '<div class="meta">仕入れ '+yen(g.cost)+"／個 ・ 期限 "+(g.shelf===1?"当日限り":g.shelf+"日")+"</div></div></div>"+
+      (locked
+        ?'<p class="stock">累計'+g.unlock+"個売ると解放されます（あと"+(g.unlock-state.lifetime)+"個）。</p>"
+        :'<p class="stock">在庫 <b>'+stock+"</b> 個"+
+          (expiring>0?' <span class="expire">うち'+expiring+"個は今日まで</span>":"")+"</p>"+
+         '<div class="price-row"><span class="label">売値</span>'+
+         '<button class="step" type="button" data-act="down" aria-label="'+g.name+'の売値を10円下げる">−</button>'+
+         '<span class="price">'+yen(state.prices[g.id])+"</span>"+
+         '<button class="step" type="button" data-act="up" aria-label="'+g.name+'の売値を10円上げる">＋</button></div>'+
+         '<div class="buy-row">'+
+         '<button class="buy" type="button" data-buy="5">5個仕入れる（'+yen(g.cost*5)+"）</button>"+
+         '<button class="buy" type="button" data-buy="20">20個（'+yen(g.cost*20)+"）</button></div>"+
+         '<p class="ref">目安の値段 '+yen(g.ref)+"。安いと客と評判が増え、高いと減ります。</p>");
+    if(!locked){
+      card.querySelector('[data-act="down"]').addEventListener("click",()=>{
+        state.prices[g.id]=Math.max(10,state.prices[g.id]-10);save();render();});
+      card.querySelector('[data-act="up"]').addEventListener("click",()=>{
+        state.prices[g.id]=Math.min(10000,state.prices[g.id]+10);save();render();});
+      card.querySelectorAll("[data-buy]").forEach(btn=>{
+        const n=Number(btn.dataset.buy);
+        btn.disabled=state.finished!==null||state.cash<g.cost*n;
+        btn.addEventListener("click",()=>{
+          if(state.cash<g.cost*n)return;
+          state.cash-=g.cost*n;
+          const lot=state.lots[g.id].find(l=>l.age===0);
+          if(lot)lot.qty+=n;else state.lots[g.id].push({qty:n,age:0});
+          save();render();
+        });
+      });
+    }
+    goodsEl.appendChild(card);
+  }
+  const openBtn=document.getElementById("openBtn");
+  openBtn.disabled=state.finished!==null;
+  openBtn.textContent=state.finished?"閉 店 中":"開 店 す る";
+  /* 帳簿 */
+  const ledger=document.getElementById("ledger");
+  if(state.history.length===0){
+    ledger.innerHTML="<p>まだ開店していません。最初の1日を回してみましょう。</p>";
+  }else{
+    const recent=state.history.slice(-7);
+    const max=Math.max(1000,...recent.map(h=>Math.abs(h.profit)));
+    ledger.innerHTML='<div class="bars" role="img" aria-label="直近'+recent.length+'日の日次損益">'+
+      recent.map(h=>'<div class="bar-col"><div class="bar'+(h.profit<0?" neg":"")+
+        '" style="height:'+Math.max(4,Math.round(Math.abs(h.profit)/max*64))+'px" title="'+
+        h.day+"日目 "+yen(h.profit)+'"></div><div class="d">'+h.day+"日</div></div>").join("")+"</div>"+
+      "<p>直近: "+recent.map(h=>h.day+"日目 "+(h.profit>=0?"+":"")+yen(h.profit)).join("、")+"</p>";
+  }
+  document.getElementById("records").innerHTML=
+    "<li>累計販売: "+state.lifetime+"個（位: "+rankOf(state.lifetime)+"）</li>"+
+    "<li>回した30日: "+state.runs+"回</li>"+
+    "<li>自己ベスト最終所持金: "+(state.best>0?yen(state.best)+"（"+gradeOf(state.best)+"）":"まだなし")+"</li>"+
+    "<li>解放済み品目: "+GOODS.filter(g=>state.lifetime>=g.unlock).length+" / "+GOODS.length+"</li>";
+  if(lastResult)renderResult(lastResult);
+}
+function renderResult(r){
+  const el=document.getElementById("result");
+  el.hidden=false;
+  const name=id=>(GOODS.find(g=>g.id===id)||{}).name||id;
+  el.innerHTML="<h2>"+r.day+"日目の結果（"+r.weather+(r.event?"・"+r.event:"")+"）</h2>"+
+    "<table><thead><tr><th>品目</th><th>来た客</th><th>売れた</th><th>売上</th></tr></thead><tbody>"+
+    r.rows.filter(x=>!x.locked).map(x=>"<tr><td>"+name(x.id)+"</td><td>"+x.demand+"人</td><td>"+
+      x.sold+"個</td><td>"+yen(x.revenue)+"</td></tr>").join("")+
+    '<tr class="total"><td>合計</td><td></td><td>'+r.sold+"個</td><td>"+yen(r.revenue)+"</td></tr>"+
+    "</tbody></table>"+
+    "<p>家賃 −"+yen(r.rent)+"、今日の損益 <span class=\""+(r.profit>=0?"plus":"minus")+"\">"+
+    (r.profit>=0?"+":"")+yen(r.profit)+"</span>。所持金 "+yen(r.cash)+"。"+
+    (r.wasted>0?" 期限切れで"+r.wasted+"個を廃棄しました。":"")+
+    " 評判は"+(r.repDelta>0?"+"+r.repDelta:r.repDelta)+"（現在"+state.rep+"）。</p>"+
+    (state.finished?"<p><strong>格付け「"+gradeOf(state.cash)+"」</strong>で30日を終えました。</p>":"");
+}
+document.getElementById("openBtn").addEventListener("click",()=>{
+  if(state.finished)return;
+  lastResult=runDay(state,Math.random);
+  save();render();
+  document.getElementById("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+});
+document.getElementById("resetBtn").addEventListener("click",e=>{
+  if(!resetArmed){resetArmed=true;e.target.textContent="本当に最初から？ もう一度押すと実行します";
+    setTimeout(()=>{resetArmed=false;e.target.textContent="この30日を最初からやり直す";},4000);return;}
+  const keep={lifetime:state.lifetime,runs:state.runs,best:state.best};
+  state=freshState(Math.random);
+  state.lifetime=keep.lifetime;state.runs=keep.runs;state.best=keep.best;
+  lastResult=null;resetArmed=false;
+  document.getElementById("result").hidden=true;
+  e.target.textContent="この30日を最初からやり直す";
+  save();render();
+});
+render();
+}
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
